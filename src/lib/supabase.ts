@@ -31,7 +31,7 @@ export interface SLATicket {
   ticket_number: string;
   title: string;
   description: string;
-  status: 'open' | 'in_progress' | 'completed';
+  status: string;
   priority: 'low' | 'medium' | 'high' | 'critical';
   created_at: string;
   updated_at: string;

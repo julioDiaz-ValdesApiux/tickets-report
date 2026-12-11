@@ -15,11 +15,14 @@ interface WorkLog {
 
 interface OdooReport {
   id: string;
-  ticket_id: string;
+  date: string;
+  odoo_code: string;
   client_name: string;
+  ticket_id: string;
+  ticket_title: string;
+  developer_name: string;
+  hours: number;
   description: string;
-  odoo_number: string;
-  created_at: string;
 }
 
 interface ReportsMenuProps {
@@ -117,28 +120,44 @@ export function ReportsMenu({ userRole, userId }: ReportsMenuProps) {
   const loadOdooReports = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      let query = supabase
         .from('development_hours')
         .select(`
           id,
+          hours,
           work_date,
           notes,
           ticket_id,
-          sla_tickets(ticket_number),
-          clients(name)
+          sla_tickets(ticket_number, title, client_id(name)),
+          users!development_hours_developer_id_fkey(username)
         `)
         .not('notes', 'is', null)
         .order('work_date', { ascending: false });
 
+      if (userRole !== 'admin') {
+        query = query.eq('developer_id', userId);
+      }
+
+      if (fromDate) {
+        query = query.gte('work_date', fromDate);
+      }
+      if (toDate) {
+        query = query.lte('work_date', toDate);
+      }
+
+      const { data, error } = await query;
       if (error) throw error;
 
       const formattedReports: OdooReport[] = (data || []).map((report: any) => ({
         id: report.id,
+        date: report.work_date,
+        odoo_code: '',
+        client_name: report.sla_tickets?.client_id?.name || '',
         ticket_id: report.sla_tickets?.ticket_number || '',
-        client_name: report.clients?.name || '',
+        ticket_title: report.sla_tickets?.title || '',
+        developer_name: report.users?.username || 'Sin usuario',
+        hours: parseFloat(report.hours) || 0,
         description: report.notes || '',
-        odoo_number: '',
-        created_at: report.work_date,
       }));
 
       setOdooReports(formattedReports);

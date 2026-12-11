@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Trash2, ChevronDown, ChevronUp, Lock, Unlock, Search, X } from 'lucide-react';
+import { Trash2, ChevronDown, ChevronUp, Unlock, Search, X } from 'lucide-react';
 import { supabase, SLATicket, DevelopmentHour } from '../lib/supabase';
 import { HoursForm } from './HoursForm';
 
@@ -164,21 +164,6 @@ export function TicketList({ refreshTrigger, userId, userRole }: TicketListProps
     }
   };
 
-  const archiveTicket = async (ticketId: string) => {
-    try {
-      const { error } = await supabase
-        .from('sla_tickets')
-        .update({ is_archived: true })
-        .eq('id', ticketId);
-
-      if (error) throw error;
-      fetchTickets();
-    } catch (error) {
-      console.error('Error archiving ticket:', error);
-      alert('Error al archivar el ticket');
-    }
-  };
-
   const reopenTicket = async (ticketId: string) => {
     try {
       const { error } = await supabase
@@ -316,10 +301,6 @@ export function TicketList({ refreshTrigger, userId, userRole }: TicketListProps
         (ticket.description && ticket.description.toLowerCase().includes(term)) ||
         ((ticket.client as any)?.name && (ticket.client as any).name.toLowerCase().includes(term))
     );
-  };
-
-  const canEditTicket = (isArchived: boolean) => {
-    return !isArchived;
   };
 
   const renderTicketCard = (ticket: ExtendedTicket, isArchived: boolean = false) => (

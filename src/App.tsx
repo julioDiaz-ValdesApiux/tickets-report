@@ -7,7 +7,6 @@ import { UserManagement } from './components/UserManagement';
 import { ClientManagement } from './components/ClientManagement';
 import { ReportsMenu } from './components/ReportsMenu';
 import { NavigationMenu } from './components/NavigationMenu';
-import { supabase } from './lib/supabase';
 
 function App() {
   const [user, setUser] = useState<{
