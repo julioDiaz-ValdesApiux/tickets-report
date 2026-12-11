@@ -13,6 +13,11 @@ interface WorkLog {
   client_name: string;
 }
 
+interface ClientOption {
+  id: string;
+  name: string;
+}
+
 interface ReportsMenuProps {
   userRole: string;
   userId: string;
@@ -24,10 +29,13 @@ export function ReportsMenu({ userRole, userId }: ReportsMenuProps) {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [selectedDeveloper, setSelectedDeveloper] = useState('');
+  const [selectedClient, setSelectedClient] = useState('');
   const [developers, setDevelopers] = useState<{ id: string; username: string }[]>([]);
+  const [clients, setClients] = useState<ClientOption[]>([]);
 
   useEffect(() => {
     loadDevelopers();
+    loadClients();
     loadWorkLogs();
   }, []);
 
@@ -45,9 +53,27 @@ export function ReportsMenu({ userRole, userId }: ReportsMenuProps) {
     }
   };
 
+  const loadClients = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('clients')
+        .select('id, name')
+        .order('name');
+
+      if (error) throw error;
+      setClients(data || []);
+    } catch (error) {
+      console.error('Error loading clients:', error);
+    }
+  };
+
   const loadWorkLogs = async () => {
     try {
       setLoading(true);
+
+      const ticketSelect = selectedClient
+        ? 'sla_tickets!inner(ticket_number, title, client_id!inner(id, name))'
+        : 'sla_tickets(ticket_number, title, client_id(id, name))';
 
       let query = supabase
         .from('development_hours')
@@ -58,7 +84,7 @@ export function ReportsMenu({ userRole, userId }: ReportsMenuProps) {
           notes,
           developer_id,
           ticket_id,
-          sla_tickets(ticket_number, title, client_id(name)),
+          ${ticketSelect},
           users!development_hours_developer_id_fkey(username)
         `)
         .order('work_date', { ascending: false });
@@ -67,6 +93,10 @@ export function ReportsMenu({ userRole, userId }: ReportsMenuProps) {
         query = query.eq('developer_id', userId);
       } else if (selectedDeveloper) {
         query = query.eq('developer_id', selectedDeveloper);
+      }
+
+      if (selectedClient) {
+        query = query.eq('sla_tickets.client_id.id', selectedClient);
       }
 
       if (fromDate) {
@@ -212,7 +242,7 @@ export function ReportsMenu({ userRole, userId }: ReportsMenuProps) {
     <div className="space-y-6">
       <div className="bg-white rounded-lg shadow-sm p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Filtros</h2>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Desde</label>
             <input
@@ -230,6 +260,19 @@ export function ReportsMenu({ userRole, userId }: ReportsMenuProps) {
               onChange={(e) => setToDate(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Cliente</label>
+            <select
+              value={selectedClient}
+              onChange={(e) => setSelectedClient(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Todos</option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>{client.name}</option>
+              ))}
+            </select>
           </div>
           {userRole === 'admin' && (
             <div>
